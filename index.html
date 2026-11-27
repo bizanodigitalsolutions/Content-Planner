@@ -366,10 +366,16 @@ ${ui.pickIcon?`<div class="icons" role="group" aria-label="Choose an icon">${Obj
 <section class="panel"><h2>Settings</h2><div class="row"><label class="f" style="flex:1 1 240px">Move to project<select class="f" id="moveSel">${plan().projects.map(x=>`<option value="${esc(x.id)}" ${x.id===p.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div>
 <div class="row" style="margin-top:14px"><button class="ghost danger" type="button" data-act="del-sub">Delete this sub-project</button></div></section></div>`}
 
-function signIn(){return`<section class="hero" style="max-width:620px;margin-inline:auto"><span class="tag">CONTENT PLANNER</span><h1 style="font-size:clamp(30px,5vw,46px);font-weight:800">Sign in to your plan</h1>
-<p class="sum">Use the same email on your phone and laptop to see the same plan.</p>
-${sent?`<div class="grp" style="margin-top:22px;display:grid;gap:10px"><h2>Check your email</h2><p class="empty">We sent a sign-in link to <b>${esc(sent)}</b>. Click it to sign in. It can take a minute, so check spam too.</p><p class="note" style="margin:0">If the link opens in a different browser, press and hold (or right-click) it in the email, choose <b>Copy link</b>, and paste it into this browser instead. You only need to do this once per browser.</p><button class="ghost" type="button" data-act="resend">Use a different email</button></div>`
-:`<form id="signForm" class="grp" style="margin-top:22px;display:grid;gap:14px"><label class="f">Email<input type="email" name="email" required autocomplete="email" placeholder="you@example.com" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px"></label><button class="primary" type="submit">Email me a sign-in link</button><p class="note" style="margin:0">We'll email you a sign-in link. No password needed.</p></form>`}</section>`}
+let mode='in';
+function signIn(){const up=mode==='up',inp='width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px';
+return`<section class="hero" style="max-width:620px;margin-inline:auto"><span class="tag">CONTENT PLANNER</span><h1 style="font-size:clamp(30px,5vw,46px);font-weight:800">${up?'Create your account':'Sign in to your plan'}</h1>
+<p class="sum">Use the same email and password on your phone and laptop to see the same plan.</p>
+<form id="pwForm" class="grp" style="margin-top:22px;display:grid;gap:14px"><label class="f">Email<input type="email" name="email" required autocomplete="email" placeholder="you@example.com" style="${inp}"></label>
+<label class="f">Password<input type="password" name="pw" required minlength="6" autocomplete="${up?'new-password':'current-password'}" placeholder="${up?'At least 6 characters':''}" style="${inp}"></label>
+${up?`<label class="f">Type the password again<input type="password" name="pw2" required minlength="6" autocomplete="new-password" style="${inp}"></label>`:''}
+<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="showPw" style="width:20px;height:20px;accent-color:var(--brand)">Show password</label>
+<button class="primary" type="submit">${up?'Create account':'Sign in'}</button>
+<p class="note" style="margin:0">${up?'Already have an account?':'New here?'} <button type="button" class="addep" data-act="switch-mode" style="min-height:32px;padding:0">${up?'Sign in':'Create an account'}</button></p></form></section>`}
 function msgScreen(t,m){return`<section class="hero" style="max-width:620px;margin-inline:auto"><h1 style="font-size:clamp(28px,4vw,40px);font-weight:800">${esc(t)}</h1><p class="sum">${esc(m)}</p></section>`}
 function welcome(){return`<section class="hero" style="max-width:720px;margin-inline:auto"><span class="tag">WELCOME</span><h1 style="font-size:clamp(30px,5vw,46px);font-weight:800">Plan what to film, edit and post</h1>
 <p class="sum">Group your series into projects, add episodes with notes and photos, and see what's due this week.</p>
@@ -449,8 +455,9 @@ d.returnValue='';d.onclose=()=>{d.onclose=null;if(d.returnValue==='ok'){const f=
 else if(a==='rename-plan'){const n=await ask({title:'Rename plan',input:p.name,label:'Plan name'});if(n){p.name=n;save();render()}}
 else if(a==='backup'){const d=$('#fm');d.innerHTML=`<form method="dialog" class="fm"><h2>Backup</h2><p>Your plan is saved to your account. You can also download a copy to keep, or restore one, including a backup from the version without login.</p><div class="row"><button type="button" class="primary" data-act="export">Download backup</button><button type="button" class="ghost" data-act="import">Restore from backup</button></div>${plan()?`<hr style="border:0;border-top:1px solid var(--line);width:100%"><p>Remove the plan "${esc(p.name)}" from this device?</p><div class="row"><button type="button" class="ghost danger" data-act="del-plan">Delete this plan</button></div>`:''}<div class="row end"><button value="close" class="ghost">Close</button></div></form>`;d.onclose=null;d.showModal()}
 else if(a==='export'){exportAll()}
-else if(a==='sign-out'){if(pending)await push();await sb.auth.signOut();}
+else if(a==='sign-out'){if(pending)await push();mode='in';await sb.auth.signOut();}
 else if(a==='resend'){sent=false;render()}
+else if(a==='switch-mode'){mode=mode==='up'?'in':'up';render()}
 else if(a==='google'){b.disabled=true;const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error){b.disabled=false;toast(/not enabled|provider/i.test(error.message||'')?'Google sign-in is not turned on yet.':(error.message||"Couldn't open Google sign-in."))}}
 else if(a==='import'){$('#importFile').click()}
 else if(a==='del-plan'){$('#fm').close();if(await ask({title:`Delete ${p.name}'s plan?`,msg:'All its projects, episodes and photos will be removed from this device.',ok:'Delete',danger:true})){photosOf(p).forEach(delPhoto);delete db.plans[p.id];db.active=Object.keys(db.plans)[0]||null;ui.view='home';save();render()}}
@@ -469,10 +476,18 @@ if(t.dataset.sf){const s=subOf(ui.pid,ui.sid);if(s){s[t.dataset.sf]=t.value;save
 else if(t.dataset.ef){const e=curEp();if(e){e[t.dataset.ef]=t.value;saveSoon()}}
 else if(t.dataset.note){const n=curEp()?.notes.find(x=>x.id===t.dataset.note);if(n){n.text=t.value;saveSoon()}}});
 document.addEventListener('submit',ev=>{if(ev.target.id!=='welcomeForm')return;ev.preventDefault();const f=ev.target,n=f.querySelector('[name=who]').value.trim();if(n)makePlan(n,f.querySelector('[name=tpl]').checked)});
+document.addEventListener('submit',async ev=>{if(ev.target.id!=='pwForm')return;ev.preventDefault();const f=ev.target,em=f.querySelector('[name=email]').value.trim(),pw=f.querySelector('[name=pw]').value,btn=f.querySelector('button[type=submit]'),label=btn.textContent;
+if(mode==='up'&&pw!==f.querySelector('[name=pw2]').value){toast("The passwords don't match.");return}
+btn.disabled=true;btn.textContent=mode==='up'?'Creating…':'Signing in…';
+const r=mode==='up'?await sb.auth.signUp({email:em,password:pw}):await sb.auth.signInWithPassword({email:em,password:pw});
+btn.disabled=false;btn.textContent=label;const m=(r.error&&r.error.message)||'';
+if(r.error){toast(/invalid login/i.test(m)?'Wrong email or password.':/already registered|already exists/i.test(m)?'That email already has an account. Sign in instead.':/not confirmed/i.test(m)?'This account needs email confirmation. Turn off "Confirm email" in Supabase.':/password/i.test(m)?'Use a password with at least 6 characters.':m);return}
+if(mode==='up'&&!r.data.session){toast('Account made, but Supabase wants an email confirmation. Turn off "Confirm email" in Supabase, then sign in.');mode='in';render()}});
+document.addEventListener('change',ev=>{if(ev.target.id==='showPw')document.querySelectorAll('#pwForm input[type=password],#pwForm input[data-pw]').forEach(x=>{x.dataset.pw=1;x.type=ev.target.checked?'text':'password'})});
 document.addEventListener('submit',async ev=>{if(ev.target.id!=='codeForm')return;ev.preventDefault();const code=ev.target.querySelector('[name=code]').value.replace(/\s/g,''),btn=ev.target.querySelector('button');btn.disabled=true;btn.textContent='Signing in…';
 const{error}=await sb.auth.verifyOtp({email:sent,token:code,type:'email'});if(error){btn.disabled=false;btn.textContent='Sign in';toast(/expired|invalid/i.test(error.message||'')?'That code is wrong or expired. Check the newest email.':(error.message||"Couldn't sign in."))}});
 document.addEventListener('submit',async ev=>{if(ev.target.id!=='signForm')return;ev.preventDefault();const em=ev.target.querySelector('[name=email]').value.trim(),btn=ev.target.querySelector('button');btn.disabled=true;btn.textContent='Sending…';
-const{error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});if(error){btn.disabled=false;btn.textContent='Email me a sign-in link';toast(error.message||"Couldn't send the email. Try again in a minute.")}else{sent=em;render()}});
+const{error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});if(error){btn.disabled=false;btn.textContent='Email me a code';toast(error.message||"Couldn't send the email. Try again in a minute.")}else{sent=em;render()}});
 async function onUser(u){if(u&&me&&u.id===me.id)return;me=u;loaded=false;db={active:null,plans:{}};urls.forEach(x=>URL.revokeObjectURL(x));urls.clear();render();if(!me)return;
 try{await loadPlan()}catch(e){$('#ctl').hidden=false;$('#app').innerHTML=msgScreen("Couldn't load your plan",'Refresh the page to try again. If it keeps happening, send this message to whoever set up the app: '+[e&&e.code,e&&e.message].filter(Boolean).join(' · '));return}setState('Saved');render()}
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='hidden'&&pending){push()}
