@@ -12,12 +12,12 @@
    PICTURE: teal "Coming up" card, then the bands
    COLOUR and TYPE: warm sand page, deep teal, coral accent, per-project pastel bands; Bricolage Grotesque + Inter
    LAYOUT: top bar, Coming up, Projects/Calendar tabs, bands with tile grids; stacks on phones */
-:root{color-scheme:light dark;
+:root{color-scheme:light;
 --bg:light-dark(#FFF6EA,#0E1A1F);--card:light-dark(#FFFFFF,#15262D);--ink:light-dark(#1D2B36,#EEF3F2);
 --mute:light-dark(#46525C,#A6B6BA);--line:light-dark(#EADCC8,#26393F);--teal:#0F4C5C;
 --brand:light-dark(#0F4C5C,#7CC8CC);--coral:light-dark(#C2461F,#FF8A66);--soft:light-dark(#F4EADB,#1B2F36);
 --film:light-dark(#1E66A8,#7DB8F0);--edit:light-dark(#8A5D00,#F0C45C);--post:light-dark(#C2461F,#FF8A66)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+
 .c-coral{--b:light-dark(#FDE7DF,#35231E);--i:light-dark(#FBD3C4,#5A3226);--k:light-dark(#9A3412,#FFB89F)}
 .c-teal{--b:light-dark(#DDEFEC,#173236);--i:light-dark(#C5E3DE,#1F4A4F);--k:light-dark(#0F4C5C,#8FD6D2)}
 .c-yellow{--b:light-dark(#FBF0CF,#332B17);--i:light-dark(#F5E0A3,#54451C);--k:light-dark(#7A5300,#F2CF6B)}
@@ -290,7 +290,7 @@ db=data&&data.data&&data.data.plans?tidy(data.data):{active:null,plans:{}};if(!d
 let st,pending=false;
 async function push(){clearTimeout(st);if(!me||!loaded)return;pending=false;setState('Saving…');
 const{error}=await sb.from('plans').upsert({user_id:me.id,data:db,updated_at:new Date().toISOString()});
-if(error){setState('Not saved');toast("Couldn't save. Check your internet and try again.");pending=true}else if(!pending)setState('Saved')}
+if(error){setState('Not saved');toast("Couldn't save: "+(error.message||'check your internet and try again.'));pending=true}else if(!pending)setState('Saved')}
 function save(){pending=true;setState('Saving…');clearTimeout(st);st=setTimeout(push,600)}
 const saveSoon=save;
 const plan=()=>db.plans[db.active];
@@ -326,7 +326,7 @@ function home(){const t=TODAY(),wk=iso(addDays(new Date(),7));const ev=events(is
 const over=open.filter(e=>e.date<t),now=open.filter(e=>e.date===t),soon=open.filter(e=>e.date>t);
 const cnt=k=>open.filter(e=>e.stage===k).length,shut=!!prefs.dueClosed;
 const grp=(cls,title,arr,empty)=>`<section class="grp ${cls}"><h2>${title}<span>${arr.length}</span></h2>${arr.length?`<ul class="list">${arr.map(evRow).join('')}</ul>`:`<p class="empty">${empty}</p>`}</section>`;
-return`<section class="hero"><button class="hhead" type="button" data-act="toggle-due" aria-expanded="${!shut}" aria-controls="duebox"><span class="htext"><span class="tag">COMING UP</span><h1>${esc(plan().name)}'s week</h1>
+return`<section class="hero"><button class="hhead" type="button" data-act="toggle-due" aria-expanded="${!shut}" aria-controls="duebox"><span class="htext"><span class="tag">COMING UP THIS WEEK</span><h1>${esc(plan().name)}</h1>
 <p class="sum">${over.length?`<b>${over.length}</b> overdue · `:''}<b>${cnt('film')}</b> to film · <b>${cnt('edit')}</b> to edit · <b>${cnt('post')}</b> to post</p></span>${CHEV}</button>
 <div class="due" id="duebox" ${shut?'hidden':''}>${over.length?grp('over','Overdue',over,''):''}${grp('','Today',now,'Nothing due today.')}${grp('','Next 7 days',soon,'Add film, edit and post dates to your episodes to see them here.')}</div></section>
 <div class="tabs" role="tablist"><button class="tab" role="tab" type="button" data-act="tab" data-tab="projects" aria-selected="${ui.tab==='projects'}">Projects</button><button class="tab" role="tab" type="button" data-act="tab" data-tab="calendar" aria-selected="${ui.tab==='calendar'}">Calendar</button></div>
@@ -368,8 +368,8 @@ ${ui.pickIcon?`<div class="icons" role="group" aria-label="Choose an icon">${Obj
 
 function signIn(){return`<section class="hero" style="max-width:620px;margin-inline:auto"><span class="tag">CONTENT PLANNER</span><h1 style="font-size:clamp(30px,5vw,46px);font-weight:800">Sign in to your plan</h1>
 <p class="sum">Use the same email on your phone and laptop to see the same plan.</p>
-${sent?`<div class="grp" style="margin-top:22px;display:grid;gap:10px"><h2>Check your email</h2><p class="empty">We sent a sign-in link to <b>${esc(sent)}</b>. Open it on this device to sign in. It can take a minute, so check spam too.</p><button class="ghost" type="button" data-act="resend">Use a different email</button></div>`
-:`<form id="signForm" class="grp" style="margin-top:22px;display:grid;gap:14px"><label class="f">Email<input type="email" name="email" required autocomplete="email" placeholder="you@example.com" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px"></label><button class="primary" type="submit">Email me a sign-in link</button><p class="note" style="margin:0">No password needed.</p></form>`}</section>`}
+${sent?`<div class="grp" style="margin-top:22px;display:grid;gap:10px"><h2>Check your email</h2><p class="empty">We sent a sign-in link to <b>${esc(sent)}</b>. Click it to sign in. It can take a minute, so check spam too.</p><p class="note" style="margin:0">If the link opens in a different browser, press and hold (or right-click) it in the email, choose <b>Copy link</b>, and paste it into this browser instead. You only need to do this once per browser.</p><button class="ghost" type="button" data-act="resend">Use a different email</button></div>`
+:`<form id="signForm" class="grp" style="margin-top:22px;display:grid;gap:14px"><label class="f">Email<input type="email" name="email" required autocomplete="email" placeholder="you@example.com" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px"></label><button class="primary" type="submit">Email me a sign-in link</button><p class="note" style="margin:0">We'll email you a sign-in link. No password needed.</p></form>`}</section>`}
 function msgScreen(t,m){return`<section class="hero" style="max-width:620px;margin-inline:auto"><h1 style="font-size:clamp(28px,4vw,40px);font-weight:800">${esc(t)}</h1><p class="sum">${esc(m)}</p></section>`}
 function welcome(){return`<section class="hero" style="max-width:720px;margin-inline:auto"><span class="tag">WELCOME</span><h1 style="font-size:clamp(30px,5vw,46px);font-weight:800">Plan what to film, edit and post</h1>
 <p class="sum">Group your series into projects, add episodes with notes and photos, and see what's due this week.</p>
@@ -451,6 +451,7 @@ else if(a==='backup'){const d=$('#fm');d.innerHTML=`<form method="dialog" class=
 else if(a==='export'){exportAll()}
 else if(a==='sign-out'){if(pending)await push();await sb.auth.signOut();}
 else if(a==='resend'){sent=false;render()}
+else if(a==='google'){b.disabled=true;const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error){b.disabled=false;toast(/not enabled|provider/i.test(error.message||'')?'Google sign-in is not turned on yet.':(error.message||"Couldn't open Google sign-in."))}}
 else if(a==='import'){$('#importFile').click()}
 else if(a==='del-plan'){$('#fm').close();if(await ask({title:`Delete ${p.name}'s plan?`,msg:'All its projects, episodes and photos will be removed from this device.',ok:'Delete',danger:true})){photosOf(p).forEach(delPhoto);delete db.plans[p.id];db.active=Object.keys(db.plans)[0]||null;ui.view='home';save();render()}}
 });
@@ -468,10 +469,12 @@ if(t.dataset.sf){const s=subOf(ui.pid,ui.sid);if(s){s[t.dataset.sf]=t.value;save
 else if(t.dataset.ef){const e=curEp();if(e){e[t.dataset.ef]=t.value;saveSoon()}}
 else if(t.dataset.note){const n=curEp()?.notes.find(x=>x.id===t.dataset.note);if(n){n.text=t.value;saveSoon()}}});
 document.addEventListener('submit',ev=>{if(ev.target.id!=='welcomeForm')return;ev.preventDefault();const f=ev.target,n=f.querySelector('[name=who]').value.trim();if(n)makePlan(n,f.querySelector('[name=tpl]').checked)});
+document.addEventListener('submit',async ev=>{if(ev.target.id!=='codeForm')return;ev.preventDefault();const code=ev.target.querySelector('[name=code]').value.replace(/\s/g,''),btn=ev.target.querySelector('button');btn.disabled=true;btn.textContent='Signing in…';
+const{error}=await sb.auth.verifyOtp({email:sent,token:code,type:'email'});if(error){btn.disabled=false;btn.textContent='Sign in';toast(/expired|invalid/i.test(error.message||'')?'That code is wrong or expired. Check the newest email.':(error.message||"Couldn't sign in."))}});
 document.addEventListener('submit',async ev=>{if(ev.target.id!=='signForm')return;ev.preventDefault();const em=ev.target.querySelector('[name=email]').value.trim(),btn=ev.target.querySelector('button');btn.disabled=true;btn.textContent='Sending…';
 const{error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});if(error){btn.disabled=false;btn.textContent='Email me a sign-in link';toast(error.message||"Couldn't send the email. Try again in a minute.")}else{sent=em;render()}});
 async function onUser(u){if(u&&me&&u.id===me.id)return;me=u;loaded=false;db={active:null,plans:{}};urls.forEach(x=>URL.revokeObjectURL(x));urls.clear();render();if(!me)return;
-try{await loadPlan()}catch(e){$('#app').innerHTML=msgScreen("Couldn't load your plan",'Check your internet connection and refresh the page.');return}setState('Saved');render()}
+try{await loadPlan()}catch(e){$('#ctl').hidden=false;$('#app').innerHTML=msgScreen("Couldn't load your plan",'Refresh the page to try again. If it keeps happening, send this message to whoever set up the app: '+[e&&e.code,e&&e.message].filter(Boolean).join(' · '));return}setState('Saved');render()}
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='hidden'&&pending){push()}
 else if(document.visibilityState==='visible'&&me&&loaded&&!pending&&!$('#ed').open&&!$('#fm').open){try{await loadPlan();render()}catch(e){}}});
 render();
